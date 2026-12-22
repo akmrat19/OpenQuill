@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Links a recording to the strokes written while it ran, using each stroke's creation time.
