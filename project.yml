@@ -61,11 +61,23 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.openquill.tests
         TARGETED_DEVICE_FAMILY: "2"
         GENERATE_INFOPLIST_FILE: YES
+  OpenQuillUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AppUITests]
+    dependencies:
+      - target: OpenQuill
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.openquill.uitests
+        TARGETED_DEVICE_FAMILY: "2"
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   OpenQuill:
     build:
       targets:
         OpenQuill: all
         OpenQuillTests: [test]
+        OpenQuillUITests: [test]
     test:
-      targets: [OpenQuillTests]
+      targets: [OpenQuillTests, OpenQuillUITests]

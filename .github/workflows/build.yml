@@ -13,7 +13,7 @@ env:
   HOMEBREW_NO_AUTO_UPDATE: 1
 jobs:
   core-tests:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +36,15 @@ jobs:
                       print(d["udid"]); sys.exit()
           sys.exit("no iPad simulator found")')
           xcodebuild test -project OpenQuill.xcodeproj -scheme OpenQuill \
-            -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO
+            -destination "id=$UDID" -resultBundlePath Tests.xcresult
+      - name: Collect screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
 
   ipa:
     runs-on: macos-latest
