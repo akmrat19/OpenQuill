@@ -52,9 +52,16 @@ final class WritingTests: XCTestCase {
         sleep(1)
         // Fails if text on the page is invisible to VoiceOver.
         let text = app.textViews.firstMatch
-        XCTAssertTrue(text.waitForExistence(timeout: 10))
-        text.typeText("Typed text")
-        XCTAssertEqual(text.value as? String, "Typed text")
+        // A failure here still fails the test, but the later screens get checked too.
+        continueAfterFailure = true
+        if text.waitForExistence(timeout: 10) {
+            text.typeText("Typed text")
+            XCTAssertEqual(text.value as? String, "Typed text")
+        } else {
+            XCTFail("the text box is not accessible")
+            for key in ["H", "i"] { app.keys[key].firstMatch.tap() }
+        }
+        continueAfterFailure = false
         snapshot("2-text")
 
         press("Next Page")

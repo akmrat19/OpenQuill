@@ -165,7 +165,7 @@ private struct NotebookCover: View {
                 .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
             VStack(spacing: 2) {
                 Text(notebook.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                Text("\(notebook.pages.count) pages · \(notebook.modifiedAt.formatted(date: .abbreviated, time: .omitted))")
+                Text("\(notebook.pages.count) \(notebook.pages.count == 1 ? "page" : "pages") · \(notebook.modifiedAt.formatted(date: .abbreviated, time: .omitted))")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

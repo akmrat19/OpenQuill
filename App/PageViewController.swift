@@ -162,7 +162,7 @@ final class PageViewController: UIViewController, PKCanvasViewDelegate, UIGestur
         }
         items.isEditing = editsItems
         // The canvas hides its subviews from VoiceOver unless they are listed.
-        canvas.accessibilityElements = editsItems ? [items] : nil
+        view.accessibilityElements = editsItems ? [items] : nil
         placeContent()
         updateToolPicker()
     }
