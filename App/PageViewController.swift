@@ -34,6 +34,7 @@ final class PageViewController: UIViewController, PKCanvasViewDelegate, UIGestur
     private var laidOutSize = CGSize.zero
     private var editsItems = false
     private var allowsFinger = false
+    private var keyboardOverlap: CGFloat = 0
 
     init(page: Page, notebook: UUID, store: NotebookStore, toolPicker: PKToolPicker) {
         self.page = page
@@ -80,6 +81,23 @@ final class PageViewController: UIViewController, PKCanvasViewDelegate, UIGestur
         items.onEdit = { [weak self] before, after in self?.didEditItems(from: before, to: after) }
         items.onSelect = { [weak self] in self?.delegate?.pageDidSelectItem($0) }
         addGestures()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(keyboardChanged),
+            name: UIResponder.keyboardDidChangeFrameNotification, object: nil)
+    }
+
+    /// Keeps the text being typed above the keyboard.
+    @objc private func keyboardChanged(_ note: Notification) {
+        guard let window = view.window,
+              let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+        let keyboard = view.convert(window.convert(end, from: window.screen.coordinateSpace), from: window)
+        // A floating keyboard leaves the bottom of the page visible.
+        let isDocked = keyboard.maxY >= view.bounds.maxY - 1
+        keyboardOverlap = isDocked ? max(0, view.bounds.maxY - keyboard.minY) : 0
+        placeContent()
+        if keyboardOverlap > 0, let area = items.typingArea {
+            canvas.scrollRectToVisible(items.convert(area, to: canvas).insetBy(dx: 0, dy: -24), animated: true)
+        }
     }
 
     private func loadDrawing() {
@@ -143,6 +161,8 @@ final class PageViewController: UIViewController, PKCanvasViewDelegate, UIGestur
             canvas.insertSubview(items, aboveSubview: background)
         }
         items.isEditing = editsItems
+        // The canvas hides its subviews from VoiceOver unless they are listed.
+        canvas.accessibilityElements = editsItems ? [items] : nil
         placeContent()
         updateToolPicker()
     }
@@ -179,7 +199,7 @@ final class PageViewController: UIViewController, PKCanvasViewDelegate, UIGestur
         let x = max(0, (canvas.bounds.width - size.width) / 2)
         let y = max(0, (canvas.bounds.height - size.height) / 2)
         // Leaves room to scroll the end of the page out from under the tool palette.
-        let inset = UIEdgeInsets(top: y, left: x, bottom: y + (editsItems ? 0 : 120), right: x)
+        let inset = UIEdgeInsets(top: y, left: x, bottom: max(y + (editsItems ? 0 : 120), keyboardOverlap), right: x)
         if canvas.contentInset != inset { canvas.contentInset = inset }
     }
 

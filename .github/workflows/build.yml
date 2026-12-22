@@ -20,6 +20,10 @@ jobs:
       - run: swift test --package-path Core
 
   app-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [OpenQuillTests, OpenQuillUITests]
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -36,12 +40,12 @@ jobs:
                       print(d["udid"]); sys.exit()
           sys.exit("no iPad simulator found")')
           xcodebuild test -project OpenQuill.xcodeproj -scheme OpenQuill \
-            -destination "id=$UDID" -resultBundlePath Tests.xcresult
+            -destination "id=$UDID" -only-testing:${{ matrix.suite }} -resultBundlePath Tests.xcresult
       - name: Collect screenshots
-        if: always()
+        if: always() && matrix.suite == 'OpenQuillUITests'
         run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path screenshots
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.suite == 'OpenQuillUITests'
         with:
           name: screenshots
           path: screenshots

@@ -50,7 +50,11 @@ final class WritingTests: XCTestCase {
         press("More")
         press("Text Box")
         sleep(1)
-        app.typeText("Typed text")
+        // Fails if text on the page is invisible to VoiceOver.
+        let text = app.textViews.firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 10))
+        text.typeText("Typed text")
+        XCTAssertEqual(text.value as? String, "Typed text")
         snapshot("2-text")
 
         press("Next Page")

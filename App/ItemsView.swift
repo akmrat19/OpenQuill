@@ -57,6 +57,9 @@ final class ItemsView: UIView, UITextViewDelegate {
         onSelect?(id)
     }
 
+    /// The text box being typed in, if any.
+    var typingArea: CGRect? { views.values.first { $0.textView?.isFirstResponder == true }?.frame }
+
     func beginTyping(in id: UUID) {
         select(id)
         guard let text = views[id]?.textView else { return }
@@ -201,6 +204,8 @@ private final class ItemView: UIView {
         case .image(let asset):
             imageView = UIImageView(image: UIImage(contentsOfFile: assetURL(asset).path))
             textView = nil
+            imageView?.isAccessibilityElement = true
+            imageView?.accessibilityLabel = "Photo"
         case .text:
             imageView = nil
             let text = UITextView()
