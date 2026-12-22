@@ -6,21 +6,28 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
 jobs:
-  build:
+  core-tests:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path Core
+
+  app-tests:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Test the core package
-        run: swift test --package-path Core
       - name: Generate the Xcode project
+        run: brew install xcodegen && xcodegen generate
+      - name: Test on an iPad simulator
         run: |
-          brew install xcodegen
-          xcodegen generate
-      - name: Test the app on an iPad simulator
-        run: |
-          set -o pipefail
           UDID=$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
           for runtime, devices in json.load(sys.stdin)["devices"].items():
@@ -30,6 +37,14 @@ jobs:
           sys.exit("no iPad simulator found")')
           xcodebuild test -project OpenQuill.xcodeproj -scheme OpenQuill \
             -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO
+
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        run: brew install xcodegen && xcodegen generate
       - name: Build for iPad
         run: |
           xcodebuild build -project OpenQuill.xcodeproj -scheme OpenQuill \
