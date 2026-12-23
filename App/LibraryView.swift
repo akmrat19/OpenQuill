@@ -16,6 +16,7 @@ struct LibraryView: View {
 
     @EnvironmentObject private var library: Library
     @State private var open: Notebook?
+    @State private var created: Notebook?
     @State private var search = ""
     @State private var isCreating = false
     @State private var importing = Importing.pdf
@@ -56,7 +57,10 @@ struct LibraryView: View {
         .disabled(library.isBusy)
         // A cover rather than a push: swipe-back gestures would fight with writing and page turns.
         .fullScreenCover(item: $open) { EditorView(notebook: $0, library: library) }
-        .sheet(isPresented: $isCreating) { NewNotebookView { open = $0 } }
+        // Opened only once the sheet has gone; any earlier and the editor is squeezed into the sheet's size.
+        .sheet(isPresented: $isCreating, onDismiss: { open = created; created = nil }) {
+            NewNotebookView { created = $0 }
+        }
         .sheet(item: $shared) { ShareSheet(url: $0.url) }
         .fileImporter(isPresented: $isImporting,
                       allowedContentTypes: importing == .pdf ? [.pdf] : [.openQuillBackup, .zip]) { result in
@@ -214,11 +218,8 @@ private struct NewNotebookView: View {
                         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
                         let notebook = library.create(title: name.isEmpty ? "Untitled" : name,
                                                       template: template, cover: cover)
+                        if let notebook { onCreate(notebook) }
                         dismiss()
-                        // The editor cannot be presented until this sheet has gone.
-                        if let notebook {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { onCreate(notebook) }
-                        }
                     }
                 }
             }

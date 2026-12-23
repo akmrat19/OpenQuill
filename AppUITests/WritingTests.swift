@@ -42,6 +42,8 @@ final class WritingTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["1 / 1"].waitForExistence(timeout: 15))
         sleep(1)
+        XCTAssertEqual(app.navigationBars["Physics"].frame.width, app.windows.firstMatch.frame.width,
+                       "the editor does not fill the screen")
         draw(0.3, 0.3, 0.6, 0.35)
         draw(0.6, 0.35, 0.4, 0.5)
         sleep(1)
